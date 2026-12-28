@@ -1,0 +1,11 @@
+name: Feature suggestion
+description: Something the program could do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: Describe what happens now and what you expect. Use made-up data.
+    validations:
+      required: true
