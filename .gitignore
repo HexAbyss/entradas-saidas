@@ -1,0 +1,8 @@
+build/
+dist/
+
+# Client data never goes into the repository.
+dados-iniciais/
+empresas.csv
+*.db
+*.pdf
