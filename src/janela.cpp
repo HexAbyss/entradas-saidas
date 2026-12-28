@@ -21,6 +21,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QOperatingSystemVersion>
 #include <QPainter>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -62,19 +63,6 @@ void pontuarAoDigitar(QLineEdit *campo, const char *molde) {
         campo->setText(novo);
         campo->setCursorPosition(posicao);
     });
-}
-
-// A barra do Windows fica só com os botões, na cor do menu: o ícone e o nome estão no menu lateral.
-// A barra de tarefas continua mostrando os dois.
-void limparBarraDeTitulo(QWidget *janela) {
-    const HWND h = reinterpret_cast<HWND>(janela->winId());
-    WTA_OPTIONS opcoes{WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON, WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON};
-    SetWindowThemeAttribute(h, WTA_NONCLIENT, &opcoes, sizeof opcoes);
-    // Valem no Windows 11; no 10 são ignorados. O tema é claro mesmo com o Windows no escuro.
-    const BOOL escuro = FALSE;
-    DwmSetWindowAttribute(h, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &escuro, sizeof escuro);
-    const COLORREF cor = RGB(0xf4, 0xf4, 0xf5);
-    DwmSetWindowAttribute(h, 35 /* DWMWA_CAPTION_COLOR */, &cor, sizeof cor);
 }
 
 void prepararTabela(QTableView *t) {
@@ -665,13 +653,36 @@ Janela::Janela(Banco &b) : banco(b) {
 
     setCentralWidget(centro);
     resize(1280, 780);
-    limparBarraDeTitulo(this);
 
     const int salvo = banco.config("ano").toInt();
     mudarAno(salvo ? salvo : QDate::currentDate().year());
     lista->setFocus(); // sem isso, a seta do ano abre com o contorno de foco
     connect(busca, &QLineEdit::textChanged, this, [this] { recarregar(); });
     connect(abas, &QStackedWidget::currentChanged, this, [this] { recarregar(); });
+}
+
+// A barra do Windows fica só com os botões (o ícone e o nome estão no menu lateral e seguem na
+// barra de tarefas). No Windows 11, ela e o menu são de vidro: o que está atrás aparece desfocado.
+void vestirJanela(QMainWindow &janela) {
+    // O vidro existe a partir do Windows 11 22H2; antes disso, tudo fica opaco.
+    const bool vidro = QOperatingSystemVersion::current().microVersion() >= 22621;
+    if (vidro)
+        janela.setAttribute(Qt::WA_TranslucentBackground); // antes de a janela nativa existir
+    const HWND h = reinterpret_cast<HWND>(janela.winId());
+    WTA_OPTIONS opcoes{WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON, WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON};
+    SetWindowThemeAttribute(h, WTA_NONCLIENT, &opcoes, sizeof opcoes);
+    // O tema é claro mesmo com o Windows no escuro. No Windows 10 estas chamadas são ignoradas.
+    const BOOL escuro = FALSE;
+    DwmSetWindowAttribute(h, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &escuro, sizeof escuro);
+    if (vidro) {
+        const int acrilico = 3; // DWMSBT_TRANSIENTWINDOW
+        DwmSetWindowAttribute(h, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &acrilico, sizeof acrilico);
+        const MARGINS tudo{-1, -1, -1, -1};
+        DwmExtendFrameIntoClientArea(h, &tudo);
+    } else {
+        const COLORREF cor = RGB(0xf4, 0xf4, 0xf5);
+        DwmSetWindowAttribute(h, 35 /* DWMWA_CAPTION_COLOR */, &cor, sizeof cor);
+    }
 }
 
 int Janela::ano() const { return anoAtual; }

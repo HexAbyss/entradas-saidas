@@ -71,7 +71,7 @@ inline void aplicarEstilo(QApplication &app) {
             border-right: 1px solid #e4e4e7; border-bottom: 1px solid #efeff1; }
         QTableCornerButton::section { background: #fafafa; border: none; border-bottom: 1px solid #e4e4e7; }
 
-        QListWidget { border: none; outline: none; }
+        QListWidget { border: none; outline: none; padding-top: 14px; }
         QListWidget::item { padding: 13px 10px; border-radius: 12px; color: #18181b; }
         QListWidget::item:hover { background: #f7f7f8; }
         QListWidget::item:selected { background: #ececee; color: #18181b; }

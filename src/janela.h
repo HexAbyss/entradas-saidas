@@ -40,6 +40,9 @@ private:
     QVector<QVector<Lancamento>> historico;
 };
 
+// Aparência da janela no Windows; chamar antes de mostrar.
+void vestirJanela(QMainWindow &janela);
+
 class Janela : public QMainWindow {
 public:
     explicit Janela(Banco &banco);
