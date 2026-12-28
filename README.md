@@ -29,13 +29,14 @@ The companies and values in these pictures are made up.
 
 The state registration is formatted as `##.######-#`, the format used in Ceará.
 
-## Running it
+## Installing
 
-1. Download [EntradasSaidas.zip](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas.zip).
-2. Extract it into a folder you can write to, such as `Desktop\EntradasSaidas`.
-3. Run `EntradasSaidas.exe`.
+1. Download [EntradasSaidas-Instalador.exe](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas-Instalador.exe) and run it.
+2. Windows may warn that it does not know the publisher, because the installer is not code-signed. Choose "More info", then "Run anyway".
 
-There is no installer. It needs 64-bit Windows 10 or 11. Later versions arrive on their own: the program offers them when it opens ([docs/UPDATING.md](docs/UPDATING.md)).
+It installs for your own user in `%LOCALAPPDATA%\Programs\EntradasSaidas`, needs no administrator password, and creates Start menu and Desktop shortcuts. It needs 64-bit Windows 10 or 11. Later versions arrive on their own: the program offers them when it opens ([docs/UPDATING.md](docs/UPDATING.md)). Uninstalling from Windows Settings keeps your data.
+
+To run it without installing, extract [EntradasSaidas.zip](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas.zip) into a folder you can write to and open `EntradasSaidas.exe`.
 
 ## Your data
 
@@ -58,7 +59,7 @@ Nome;Inscrição Estadual;CNPJ
 Empresa Modelo LTDA;061234567;11222333000181
 ```
 
-A file named `empresas.csv` next to the program is also loaded on the first run, while the database is empty.
+A file named `empresas.csv` next to the program is also loaded on the first run, while the database is empty. If it sits next to the installer, the installer copies it there.
 
 ## Build
 
@@ -68,7 +69,7 @@ You need Visual Studio 2022 (or the Build Tools) with "Desktop development with 
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-The script looks for Qt in `C:\Qt\6.8.3\msvc2022_64`; set `QT_DIR` if yours is somewhere else. It builds, runs the tests and leaves the program in `dist\EntradasSaidas`. The tests also write screenshots and sample PDFs to `build\capturas`.
+The installer is built from `installer/EntradasSaidas.iss` with [Inno Setup 6](https://jrsoftware.org/isinfo.php). The script looks for Qt in `C:\Qt\6.8.3\msvc2022_64`; set `QT_DIR` if yours is somewhere else. It builds, runs the tests and leaves the program in `dist\EntradasSaidas`. The tests also write screenshots and sample PDFs to `build\capturas`.
 
 | File | What is in it |
 | --- | --- |
@@ -77,6 +78,7 @@ The script looks for Qt in `C:\Qt\6.8.3\msvc2022_64`; set `QT_DIR` if yours is s
 | `src/janela.*` | the window and its pages |
 | `src/atualizacao.*` | the updates |
 | `src/estilo.h`, `src/icones.h` | look of the app |
+| `installer/` | the installer |
 | `tests/testes.cpp` | tests |
 
 ## Contributing

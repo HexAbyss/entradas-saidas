@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Publica uma versão: compila, testa, assina e cria a release que os programas instalados vão baixar.
+  Publica uma versão: compila, testa, gera o instalador, assina e cria a release que os programas instalados vão baixar.
 
 .EXAMPLE
   scripts\publicar.ps1 -NovaChave
@@ -38,6 +38,9 @@ if (-not (Select-String -Path "$raiz\src\atualizacao.cpp" -SimpleMatch "$($k.x)$
 }
 if (-not ((Get-Content "$raiz\CMakeLists.txt" -Raw) -match 'project\(EntradasSaidas VERSION (\d+\.\d+\.\d+)')) { throw 'Versão não encontrada no CMakeLists.txt.' }
 $versao = $Matches[1]
+$iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Falta o Inno Setup 6: winget install JRSoftware.InnoSetup' }
 
 # Só se publica o que está na main, igual ao GitHub.
 if ((git -C $raiz branch --show-current) -ne 'main') { throw 'Publique a partir da main.' }
@@ -62,6 +65,9 @@ $zip = "$saida\EntradasSaidas.zip"
 & "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $pacote .
 if ($LASTEXITCODE) { throw 'Falha ao compactar.' }
 
+& $iscc /Qp "/DVersao=$versao" "/DOrigem=$pacote" "/O$saida" "$raiz\installer\EntradasSaidas.iss"
+if ($LASTEXITCODE) { throw 'Falha ao gerar o instalador.' }
+
 $manifesto = [ordered]@{
     programa = 'EntradasSaidas'; versao = $versao; notas = $Notas
     sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); tamanho = (Get-Item $zip).Length
@@ -81,6 +87,6 @@ $assinatura = ([System.Security.Cryptography.ECDsa]::Create($parametros)).SignHa
 if ($assinatura.Length -ne 64) { throw "Assinatura com tamanho inesperado: $($assinatura.Length)" }
 [IO.File]::WriteAllBytes("$saida\update.json.sig", $assinatura)
 
-gh release create "v$versao" $zip "$saida\update.json" "$saida\update.json.sig" --target main --title "Entradas x Saídas $versao" --notes $Notas
+gh release create "v$versao" $zip "$saida\EntradasSaidas-Instalador.exe" "$saida\update.json" "$saida\update.json.sig" --target main --title "Entradas x Saídas $versao" --notes $Notas
 if ($LASTEXITCODE) { throw 'A release não foi criada.' }
 Write-Host "Versão $versao publicada."
