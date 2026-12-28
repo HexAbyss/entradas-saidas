@@ -24,11 +24,13 @@ The only requests are to GitHub, so GitHub sees the computer's IP address and th
 
 The signature is ECDSA P-256 over the manifest's SHA-256, checked with Windows' own crypto. Taking over the GitHub account is not enough to push a program to users: the private key is on the maintainer's computer and not on GitHub.
 
-The program folder must be writable by the user, so keep it somewhere like the Desktop or Documents, not in `Program Files`.
+The program folder must be writable by the user. The installer uses `%LOCALAPPDATA%\Programs\EntradasSaidas`; if you extract the zip yourself, use somewhere like the Desktop or Documents, not `Program Files`.
 
 ## Releasing (maintainers)
 
 Once: `scripts\publicar.ps1 -NovaChave` creates the private key, in `%USERPROFILE%\entradas-saidas-key.json` or in the file named by `ENTRADAS_SAIDAS_KEY_FILE`, and prints the public key for `src/atualizacao.cpp`. **Back the private key up and keep it out of every repository.** If it is lost, installed copies can never be updated again, because they only trust the old public key.
+
+Releasing also needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`), which builds the installer attached to each release.
 
 For each release:
 
@@ -39,4 +41,4 @@ For each release:
 scripts\publicar.ps1 -Notas "O que mudou, em português, como o usuário vai ler."
 ```
 
-The script refuses to run outside a clean `main`, builds and tests, leaves any company list or database out of the package, signs it and creates the release. The release must not be a pre-release: GitHub's "latest" skips those.
+The script refuses to run outside a clean `main`, builds and tests, builds the installer, leaves any company list or database out of the package, signs it and creates the release. The release must not be a pre-release: GitHub's "latest" skips those.

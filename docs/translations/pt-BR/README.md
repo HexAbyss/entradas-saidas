@@ -27,13 +27,14 @@ As empresas e os valores das imagens são inventados.
 
 A Inscrição Estadual segue o formato `##.######-#`, usado no Ceará.
 
-## Como usar
+## Como instalar
 
-1. Baixe o [EntradasSaidas.zip](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas.zip).
-2. Extraia numa pasta em que você possa gravar, como `Área de Trabalho\EntradasSaidas`.
-3. Abra o `EntradasSaidas.exe`.
+1. Baixe o [EntradasSaidas-Instalador.exe](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas-Instalador.exe) e abra.
+2. O Windows pode avisar que não conhece o fornecedor, porque o instalador não tem assinatura digital. Escolha "Mais informações" e depois "Executar assim mesmo".
 
-Não há instalador. Funciona no Windows 10 ou 11 de 64 bits. As próximas versões chegam sozinhas: o programa oferece a atualização ao abrir ([como funciona](../../UPDATING.md), em inglês).
+A instalação é só para o seu usuário, em `%LOCALAPPDATA%\Programs\EntradasSaidas`, não pede senha de administrador e cria atalhos no menu Iniciar e na Área de Trabalho. Funciona no Windows 10 ou 11 de 64 bits. As próximas versões chegam sozinhas: o programa oferece a atualização ao abrir ([como funciona](../../UPDATING.md), em inglês). Desinstalar pelas Configurações do Windows mantém os dados.
+
+Para usar sem instalar, extraia o [EntradasSaidas.zip](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas.zip) numa pasta em que você possa gravar e abra o `EntradasSaidas.exe`.
 
 ## Seus dados
 
@@ -56,7 +57,7 @@ Nome;Inscrição Estadual;CNPJ
 Empresa Modelo LTDA;061234567;11222333000181
 ```
 
-Um arquivo `empresas.csv` ao lado do programa também é carregado na primeira abertura, enquanto o banco está vazio.
+Um arquivo `empresas.csv` ao lado do programa também é carregado na primeira abertura, enquanto o banco está vazio. Se ele estiver ao lado do instalador, o instalador o copia para lá.
 
 ## Compilar
 
