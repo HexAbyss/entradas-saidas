@@ -35,6 +35,12 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <dwmapi.h>
+#include <uxtheme.h>
+
 namespace {
 const QColor Verde("#15803d"), Vermelho("#c0262d");
 // Cor das linhas alternadas de cada aba, como na planilha.
@@ -56,6 +62,19 @@ void pontuarAoDigitar(QLineEdit *campo, const char *molde) {
         campo->setText(novo);
         campo->setCursorPosition(posicao);
     });
+}
+
+// A barra do Windows fica só com os botões, na cor do menu: o ícone e o nome estão no menu lateral.
+// A barra de tarefas continua mostrando os dois.
+void limparBarraDeTitulo(QWidget *janela) {
+    const HWND h = reinterpret_cast<HWND>(janela->winId());
+    WTA_OPTIONS opcoes{WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON, WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON};
+    SetWindowThemeAttribute(h, WTA_NONCLIENT, &opcoes, sizeof opcoes);
+    // Valem no Windows 11; no 10 são ignorados. O tema é claro mesmo com o Windows no escuro.
+    const BOOL escuro = FALSE;
+    DwmSetWindowAttribute(h, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &escuro, sizeof escuro);
+    const COLORREF cor = RGB(0xf4, 0xf4, 0xf5);
+    DwmSetWindowAttribute(h, 35 /* DWMWA_CAPTION_COLOR */, &cor, sizeof cor);
 }
 
 void prepararTabela(QTableView *t) {
@@ -389,6 +408,16 @@ Janela::Janela(Banco &b) : banco(b) {
     auto *menu = new QVBoxLayout(barra);
     menu->setContentsMargins(12, 6, 12, 4);
     menu->setSpacing(6);
+    auto *marca = new QHBoxLayout;
+    marca->setContentsMargins(11, 4, 0, 0);
+    marca->setSpacing(10);
+    auto *figura = new QLabel;
+    figura->setPixmap(QIcon(":/icone.ico").pixmap(28, 28));
+    auto *nomeDoPrograma = new QLabel("Entradas x Saídas");
+    nomeDoPrograma->setObjectName("marca");
+    marca->addWidget(figura);
+    marca->addWidget(nomeDoPrograma, 1);
+    menu->addLayout(marca);
     auto *tituloAno = new QLabel("Ano de referência");
     tituloAno->setObjectName("secao");
     menu->addWidget(tituloAno);
@@ -636,6 +665,7 @@ Janela::Janela(Banco &b) : banco(b) {
 
     setCentralWidget(centro);
     resize(1280, 780);
+    limparBarraDeTitulo(this);
 
     const int salvo = banco.config("ano").toInt();
     mudarAno(salvo ? salvo : QDate::currentDate().year());

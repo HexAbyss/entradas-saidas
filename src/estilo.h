@@ -43,6 +43,7 @@ inline void aplicarEstilo(QApplication &app) {
         QPushButton[menu="true"]:checked { background: #e4e4e7; color: #18181b; font-weight: 600; }
         QPushButton[menu="true"]:focus { border-color: #2563eb; }
 
+        QLabel#marca { font-size: 13pt; font-weight: 700; }
         QLabel#canto { color: #27272a; font-weight: bold; }
         QLabel#secao { color: #63636b; font-size: 9pt; padding: 20px 0 6px 11px; }
         QLabel#titulo { font-size: 14pt; font-weight: bold; }
