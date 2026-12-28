@@ -23,6 +23,7 @@ As empresas e os valores das imagens são inventados.
 - Cadastra empresas com nome, Inscrição Estadual e CNPJ. Você digita só os números e a pontuação entra sozinha; os dígitos do CNPJ são conferidos.
 - Remover uma empresa guarda o histórico, e ela pode ser reativada.
 - Importa uma lista de empresas em CSV.
+- Acompanha o modo claro ou escuro do Windows, inclusive com o programa aberto.
 - Atualiza sozinho quando sai uma versão nova, depois de perguntar.
 
 A Inscrição Estadual segue o formato `##.######-#`, usado no Ceará.

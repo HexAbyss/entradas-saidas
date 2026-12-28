@@ -16,6 +16,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QTableWidget>
 #include <QTimer>
 #include <cstdio>
 
@@ -287,6 +288,37 @@ int main(int argc, char **argv) {
             menu->close();
         }
     }
+
+    // Trocar o modo de cor com o programa aberto repinta as tabelas; o PDF continua claro.
+    const auto *cadastro = janela.findChild<QTableWidget *>();
+    aplicarEstilo(app, true);
+    janela.aplicarTema();
+    CONFERE(cadastro->item(0, 0)->background().color() == Escura.zebra);
+    for (int i = 0; i < janela.abas->count(); ++i) {
+        janela.abas->setCurrentIndex(i);
+        app.processEvents();
+        CONFERE(janela.grab().save(saida + "/escuro-" + nomes[i] + ".png"));
+    }
+    for (QPushButton *botao : janela.findChildren<QPushButton *>()) {
+        if (QMenu *menu = botao->menu()) {
+            menu->popup(botao->mapToGlobal(QPoint(0, botao->height())));
+            app.processEvents();
+            CONFERE(menu->grab().save(saida + "/escuro-7-menu.png"));
+            menu->close();
+        }
+    }
+    QTimer::singleShot(200, &janela, [&] {
+        if (QWidget *dialogo = QApplication::activeModalWidget()) {
+            dialogo->grab().save(saida + "/escuro-8-cadastro.png");
+            static_cast<QDialog *>(dialogo)->reject();
+        }
+    });
+    for (QPushButton *botao : janela.findChildren<QPushButton *>())
+        if (botao->text() == "Adicionar empresa")
+            botao->click();
+    aplicarEstilo(app, false);
+    janela.aplicarTema();
+    CONFERE(cadastro->item(0, 0)->background().color() == Clara.zebra);
 
     // No cadastro, só os números são digitados; a pontuação entra sozinha.
     bool abriu = false;
