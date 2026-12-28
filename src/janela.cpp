@@ -662,9 +662,9 @@ Janela::Janela(Banco &b) : banco(b) {
 }
 
 // A barra do Windows fica só com os botões (o ícone e o nome estão no menu lateral e seguem na
-// barra de tarefas). No Windows 11, ela e o menu são de vidro: o que está atrás aparece desfocado.
+// barra de tarefas). No Windows 11, ela e o menu usam o Mica, o mesmo material das Configurações.
 void vestirJanela(QMainWindow &janela) {
-    // O vidro existe a partir do Windows 11 22H2; antes disso, tudo fica opaco.
+    // O Mica existe a partir do Windows 11 22H2; antes disso, tudo fica opaco.
     const bool vidro = QOperatingSystemVersion::current().microVersion() >= 22621;
     if (vidro)
         janela.setAttribute(Qt::WA_TranslucentBackground); // antes de a janela nativa existir
@@ -675,8 +675,8 @@ void vestirJanela(QMainWindow &janela) {
     const BOOL escuro = FALSE;
     DwmSetWindowAttribute(h, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &escuro, sizeof escuro);
     if (vidro) {
-        const int acrilico = 3; // DWMSBT_TRANSIENTWINDOW
-        DwmSetWindowAttribute(h, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &acrilico, sizeof acrilico);
+        const int mica = 2; // DWMSBT_MAINWINDOW
+        DwmSetWindowAttribute(h, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &mica, sizeof mica);
         const MARGINS tudo{-1, -1, -1, -1};
         DwmExtendFrameIntoClientArea(h, &tudo);
     } else {
