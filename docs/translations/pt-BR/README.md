@@ -23,16 +23,21 @@ As empresas e os valores das imagens são inventados.
 - Cadastra empresas com nome, Inscrição Estadual e CNPJ. Você digita só os números e a pontuação entra sozinha; os dígitos do CNPJ são conferidos.
 - Remover uma empresa guarda o histórico, e ela pode ser reativada.
 - Importa uma lista de empresas em CSV.
+- Atualiza sozinho quando sai uma versão nova, depois de perguntar.
 
 A Inscrição Estadual segue o formato `##.######-#`, usado no Ceará.
 
 ## Como usar
 
-Não há instalador. [Compile](#compilar), copie a pasta `dist\EntradasSaidas` inteira para o computador e abra `EntradasSaidas.exe`. Funciona no Windows 10 ou 11 de 64 bits.
+1. Baixe o [EntradasSaidas.zip](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas.zip).
+2. Extraia numa pasta em que você possa gravar, como `Área de Trabalho\EntradasSaidas`.
+3. Abra o `EntradasSaidas.exe`.
+
+Não há instalador. Funciona no Windows 10 ou 11 de 64 bits. As próximas versões chegam sozinhas: o programa oferece a atualização ao abrir ([como funciona](../../UPDATING.md), em inglês).
 
 ## Seus dados
 
-Tudo fica no computador, em `%LOCALAPPDATA%\EntradasSaidas\dados.db` (SQLite). O programa não envia nada pela rede.
+Tudo fica no computador, em `%LOCALAPPDATA%\EntradasSaidas\dados.db` (SQLite). A única coisa que o programa faz pela rede é perguntar ao GitHub se há versão nova; nenhum dado seu é enviado.
 
 - Cada dia de uso deixa uma cópia na pasta `copias`, ao lado do banco. Ficam as 30 mais recentes.
 - "Salvar cópia" grava uma cópia onde você escolher.

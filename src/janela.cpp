@@ -451,6 +451,9 @@ Janela::Janela(Banco &b) : banco(b) {
     secao("Dados");
     connect(botaoDeMenu("Salvar cópia", "copia"), &QPushButton::clicked, this, &Janela::salvarCopia);
     connect(botaoDeMenu("Importar empresas", "importar"), &QPushButton::clicked, this, &Janela::importar);
+    auto *versao = new QLabel("Versão " APP_VERSION);
+    versao->setObjectName("secao");
+    menu->addWidget(versao);
 
     auto *painel = new QFrame;
     painel->setObjectName("painel");

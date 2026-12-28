@@ -25,16 +25,21 @@ The companies and values in these pictures are made up.
 - Registers companies with name, state registration and CNPJ. You type only the digits and the punctuation is added for you; CNPJ check digits are verified.
 - Removing a company keeps its history, and it can be brought back.
 - Imports a list of companies from CSV.
+- Updates itself when a new version is released, after asking.
 
 The state registration is formatted as `##.######-#`, the format used in Ceará.
 
 ## Running it
 
-There is no installer. [Build it](#build), copy the whole `dist\EntradasSaidas` folder to the computer and run `EntradasSaidas.exe`. It needs 64-bit Windows 10 or 11.
+1. Download [EntradasSaidas.zip](https://github.com/HexAbyss/entradas-saidas/releases/latest/download/EntradasSaidas.zip).
+2. Extract it into a folder you can write to, such as `Desktop\EntradasSaidas`.
+3. Run `EntradasSaidas.exe`.
+
+There is no installer. It needs 64-bit Windows 10 or 11. Later versions arrive on their own: the program offers them when it opens ([docs/UPDATING.md](docs/UPDATING.md)).
 
 ## Your data
 
-Everything stays on the computer, in `%LOCALAPPDATA%\EntradasSaidas\dados.db` (SQLite). The app sends nothing over the network.
+Everything stays on the computer, in `%LOCALAPPDATA%\EntradasSaidas\dados.db` (SQLite). The only thing the app does over the network is ask GitHub for a new version; none of your data is sent.
 
 - Each day of use leaves a copy in the `copias` folder next to it. The 30 most recent are kept.
 - "Salvar cópia" saves a copy wherever you choose.
@@ -70,6 +75,7 @@ The script looks for Qt in `C:\Qt\6.8.3\msvc2022_64`; set `QT_DIR` if yours is s
 | `src/dados.*` | money, CNPJ, formatting and the database |
 | `src/relatorio.*` | the report and the tables, drawn the same way on screen and in PDF |
 | `src/janela.*` | the window and its pages |
+| `src/atualizacao.*` | the updates |
 | `src/estilo.h`, `src/icones.h` | look of the app |
 | `tests/testes.cpp` | tests |
 

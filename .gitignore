@@ -6,3 +6,6 @@ dados-iniciais/
 empresas.csv
 *.db
 *.pdf
+
+# The private signing key never goes into the repository.
+*-key.json

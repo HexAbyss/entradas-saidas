@@ -17,7 +17,8 @@ $dist = "$PSScriptRoot\dist\EntradasSaidas"
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 New-Item -ItemType Directory -Force $dist | Out-Null
 Copy-Item "$PSScriptRoot\build\EntradasSaidas.exe" $dist
-windeployqt --release --no-compiler-runtime --no-translations "$dist\EntradasSaidas.exe" | Out-Null
+windeployqt --release --no-compiler-runtime --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw `
+    --skip-plugin-types generic,networkinformation,tls --exclude-plugins qsqlmimer,qsqlodbc,qsqlpsql "$dist\EntradasSaidas.exe" | Out-Null
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 New-Item -ItemType Directory -Force "$dist\translations" | Out-Null
 Copy-Item "$qt\translations\qtbase_pt_BR.qm" "$dist\translations"
