@@ -40,7 +40,7 @@ private:
     QVector<QVector<Lancamento>> historico;
 };
 
-// Aparência da janela no Windows; chamar antes de mostrar.
+// Aparência da janela no Windows; chamar antes de mostrar e quando o modo de cor mudar.
 void vestirJanela(QMainWindow &janela);
 
 class Janela : public QMainWindow {
@@ -49,6 +49,9 @@ public:
 
     QStackedWidget *abas;
     Grade *entradas, *saidas;
+
+    // Refaz o que guarda cor (ícones e tabelas) depois que o modo claro ou escuro muda.
+    void aplicarTema();
 
 private:
     int ano() const;
@@ -67,6 +70,7 @@ private:
     QVector<qint64> empresasSelecionadas() const;
 
     Banco &banco;
+    QVector<std::function<void()>> pintores; // um por ícone, para redesenhar na troca de modo
     QVector<Linha> todas; // do ano escolhido, sem o filtro de busca
     int anoAtual = 0;
     QLabel *rotuloAno;

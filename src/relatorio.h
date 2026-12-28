@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cores.h"
 #include "dados.h"
 
 #include <QRectF>
@@ -10,8 +11,8 @@ class QPainter;
 // Tamanho natural do relatório, usado pela prévia.
 inline constexpr QSize TamanhoRelatorio(700, 708);
 
-// A mesma função desenha a prévia na tela e a página do PDF.
-void desenharRelatorio(QPainter &p, const QRectF &area, const Linha &linha, int ano);
+// A mesma função desenha a prévia na tela, no modo em uso, e a página do PDF, sempre clara.
+void desenharRelatorio(QPainter &p, const QRectF &area, const Linha &linha, int ano, const Paleta &c = Clara);
 QString exportarPdf(const QString &arquivo, const QVector<Linha> &linhas, int ano);
 
 // A tabela inteira de uma aba, em A4 deitado, com quantas páginas precisar.

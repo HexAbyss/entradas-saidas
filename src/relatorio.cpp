@@ -11,9 +11,6 @@
 
 namespace {
 constexpr qreal Largura = TamanhoRelatorio.width(), Altura = TamanhoRelatorio.height(), Margem = 8;
-// Cores da planilha original; o cinza e o verde um pouco mais escuros, para o texto continuar legível.
-const QColor Texto("#18181b"), Azul("#0070c0"), Zebra("#f2f2f2"), Cinza("#737373"), Borda("#bfbfbf"),
-    Verde("#00853e"), Vermelho("#c00000");
 
 QFont fonte(bool negrito, int tamanho = 14) {
     QFont f("Segoe UI");
@@ -22,7 +19,7 @@ QFont fonte(bool negrito, int tamanho = 14) {
     return f;
 }
 
-void escrever(QPainter &p, const QRectF &r, const QString &texto, const QColor &cor = Texto,
+void escrever(QPainter &p, const QRectF &r, const QString &texto, const QColor &cor,
               bool negrito = false, int alinhamento = Qt::AlignHCenter) {
     p.setFont(fonte(negrito));
     p.setPen(cor);
@@ -30,18 +27,18 @@ void escrever(QPainter &p, const QRectF &r, const QString &texto, const QColor &
 }
 
 // Cartão de cantos arredondados: o que for pintado dentro respeita o contorno.
-QPainterPath abrirCartao(QPainter &p, const QRectF &r, qreal raio = 14) {
+QPainterPath abrirCartao(QPainter &p, const QRectF &r, const QColor &fundo, qreal raio = 14) {
     QPainterPath contorno;
     contorno.addRoundedRect(r, raio, raio);
     p.save();
     p.setClipPath(contorno);
-    p.fillRect(r, Qt::white);
+    p.fillRect(r, fundo);
     return contorno;
 }
 
-void fecharCartao(QPainter &p, const QPainterPath &contorno) {
+void fecharCartao(QPainter &p, const QPainterPath &contorno, const QColor &borda) {
     p.restore();
-    p.strokePath(contorno, QPen(Borda, 1));
+    p.strokePath(contorno, QPen(borda, 1));
 }
 
 // QSaveFile só substitui o arquivo antigo se o PDF inteiro for gravado.
@@ -64,7 +61,7 @@ QString gravarPdf(const QString &arquivo, QPageLayout::Orientation sentido, qrea
 }
 }
 
-void desenharRelatorio(QPainter &p, const QRectF &area, const Linha &linha, int ano) {
+void desenharRelatorio(QPainter &p, const QRectF &area, const Linha &linha, int ano, const Paleta &c) {
     static const char *const Meses[] = {"Janeiro", "Fevereiro", "Março",    "Abril",   "Maio",     "Junho",
                                         "Julho",   "Agosto",    "Setembro", "Outubro", "Novembro", "Dezembro"};
     const qreal escala = qMin(area.width() / Largura, area.height() / Altura);
@@ -72,18 +69,18 @@ void desenharRelatorio(QPainter &p, const QRectF &area, const Linha &linha, int 
     p.translate(area.x() + (area.width() - Largura * escala) / 2, area.y());
     p.scale(escala, escala);
 
-    QPainterPath cartao = abrirCartao(p, {0, 0, Largura, 126});
-    p.fillRect(QRectF(0, 0, Largura, 42), Azul);
+    QPainterPath cartao = abrirCartao(p, {0, 0, Largura, 126}, c.painel);
+    p.fillRect(QRectF(0, 0, Largura, 42), c.azul);
     escrever(p, {0, 0, Largura, 42}, "Dados da Empresa", Qt::white, true);
-    escrever(p, {0, 42, 140, 42}, "Nome:", Texto, true);
-    escrever(p, {140, 42, 560, 42}, linha.empresa.nome, Texto, false, Qt::AlignLeft);
-    escrever(p, {0, 84, 140, 42}, "CNPJ:", Texto, true);
-    escrever(p, {140, 84, 560, 42}, linha.empresa.cnpj, Texto, false, Qt::AlignLeft);
-    fecharCartao(p, cartao);
+    escrever(p, {0, 42, 140, 42}, "Nome:", c.tinta, true);
+    escrever(p, {140, 42, 560, 42}, linha.empresa.nome, c.tinta, false, Qt::AlignLeft);
+    escrever(p, {0, 84, 140, 42}, "CNPJ:", c.tinta, true);
+    escrever(p, {140, 84, 560, 42}, linha.empresa.cnpj, c.tinta, false, Qt::AlignLeft);
+    fecharCartao(p, cartao, c.borda);
     QPainterPath divisoria; // mesmo traço do contorno, para as duas linhas ficarem iguais
     divisoria.moveTo(0, 84);
     divisoria.lineTo(Largura, 84);
-    p.strokePath(divisoria, QPen(Borda, 1));
+    p.strokePath(divisoria, QPen(c.borda, 1));
 
     // As 13 linhas de valores: os meses e o total.
     QVector<QStringList> valores;
@@ -101,48 +98,48 @@ void desenharRelatorio(QPainter &p, const QRectF &area, const Linha &linha, int 
     qreal bloco[4] = {};
     const QFontMetricsF medida(fonte(true));
     for (const QStringList &v : valores)
-        for (int c = 0; c < 4; ++c)
-            bloco[c] = qMax(bloco[c], medida.horizontalAdvance(v[c]));
-    const auto valor = [&](int c, qreal y, qreal altura, const QString &texto, const QColor &cor, bool negrito) {
-        const qreal esquerda = (c + 1) * 140.0;
+        for (int i = 0; i < 4; ++i)
+            bloco[i] = qMax(bloco[i], medida.horizontalAdvance(v[i]));
+    const auto valor = [&](int col, qreal y, qreal altura, const QString &texto, const QColor &cor, bool negrito) {
+        const qreal esquerda = (col + 1) * 140.0;
         p.setFont(fonte(negrito));
         p.setPen(cor);
-        p.drawText(QRectF(esquerda, y, (140 + bloco[c]) / 2, altura), Qt::AlignRight | Qt::AlignVCenter, texto);
+        p.drawText(QRectF(esquerda, y, (140 + bloco[col]) / 2, altura), Qt::AlignRight | Qt::AlignVCenter, texto);
     };
 
     constexpr qreal Topo = 146, Titulo = 44, Cabecalho = 42, Mes = 36, Total = 44;
-    cartao = abrirCartao(p, {0, Topo, Largura, Titulo + Cabecalho + 12 * Mes + Total});
+    cartao = abrirCartao(p, {0, Topo, Largura, Titulo + Cabecalho + 12 * Mes + Total}, c.painel);
     qreal y = Topo;
-    p.fillRect(QRectF(0, y, Largura, Titulo), Zebra);
-    escrever(p, {0, y, Largura, Titulo}, QString("Relatório - Entradas x Saídas %1").arg(ano), Texto, true);
+    p.fillRect(QRectF(0, y, Largura, Titulo), c.zebra);
+    escrever(p, {0, y, Largura, Titulo}, QString("Relatório - Entradas x Saídas %1").arg(ano), c.tinta, true);
     y += Titulo;
     const qreal inicioDasColunas = y;
-    p.fillRect(QRectF(0, y, Largura, Cabecalho), Azul);
+    p.fillRect(QRectF(0, y, Largura, Cabecalho), c.azul);
     const QStringList titulos{"Mês", "Entradas", "Entradas + 25%", "Saídas", "Diferença"};
-    for (int c = 0; c < 5; ++c)
-        escrever(p, {c * 140.0, y, 140, Cabecalho}, titulos[c], Qt::white, true);
+    for (int i = 0; i < 5; ++i)
+        escrever(p, {i * 140.0, y, 140, Cabecalho}, titulos[i], Qt::white, true);
     y += Cabecalho;
 
     for (int mes = 0; mes < 12; ++mes, y += Mes) {
         const Centavos d = diferencas[mes];
         if (mes % 2 == 0)
-            p.fillRect(QRectF(0, y, Largura, Mes), Zebra);
-        escrever(p, {0, y, 140, Mes}, Meses[mes]);
-        for (int c = 0; c < 3; ++c)
-            valor(c, y, Mes, valores[mes][c], Texto, false);
-        valor(3, y, Mes, valores[mes][3], d < 0 ? Vermelho : Verde, true);
+            p.fillRect(QRectF(0, y, Largura, Mes), c.zebra);
+        escrever(p, {0, y, 140, Mes}, Meses[mes], c.tinta);
+        for (int i = 0; i < 3; ++i)
+            valor(i, y, Mes, valores[mes][i], c.tinta, false);
+        valor(3, y, Mes, valores[mes][3], d < 0 ? c.vermelho : c.verde, true);
     }
 
     const Centavos d = diferencas[12];
-    p.fillRect(QRectF(0, y, Largura, Total), Cinza);
-    p.fillRect(QRectF(560, y, 140, Total), d < 0 ? Vermelho : Verde);
+    p.fillRect(QRectF(0, y, Largura, Total), c.total);
+    p.fillRect(QRectF(560, y, 140, Total), d < 0 ? c.vermelhoFundo : c.verdeFundo);
     escrever(p, {0, y, 140, Total}, "Total", Qt::white, true);
-    for (int c = 0; c < 3; ++c)
-        valor(c, y, Total, valores[12][c], Qt::white, true);
+    for (int i = 0; i < 3; ++i)
+        valor(i, y, Total, valores[12][i], Qt::white, true);
     valor(3, y, Total, valores[12][3], Qt::white, true);
-    for (int c = 1; c < 5; ++c) // divisórias brancas entre as colunas, como na planilha
-        p.fillRect(QRectF(c * 140.0, inicioDasColunas, 1, y + Total - inicioDasColunas), Qt::white);
-    fecharCartao(p, cartao);
+    for (int i = 1; i < 5; ++i) // divisórias entre as colunas, como na planilha
+        p.fillRect(QRectF(i * 140.0, inicioDasColunas, 1, y + Total - inicioDasColunas), c.painel);
+    fecharCartao(p, cartao, c.borda);
     p.restore();
 }
 
@@ -241,8 +238,7 @@ QString exportarTabela(const QString &arquivo, Tabela qual, const QVector<Linha>
             for (int i = 0; i < n; ++i)
                 blocos[i] = qMax(blocos[i], negrito.horizontalAdvance(c[i]));
 
-        const QColor zebra(geral ? "#d9d9d9" : "#dce6f1"), traco("#c9d1da");
-        const auto escreve = [&](const QRectF &r, const QString &texto, const QColor &cor, bool forte,
+                const auto escreve = [&](const QRectF &r, const QString &texto, const QColor &cor, bool forte,
                                  int alinhamento = Qt::AlignHCenter) {
             p.setFont(fonte(forte, corpo));
             p.setPen(cor);
@@ -254,18 +250,18 @@ QString exportarTabela(const QString &arquivo, Tabela qual, const QVector<Linha>
             if (pagina > 0 && !pdf.newPage())
                 return false;
             p.setFont(fonte(true, 28));
-            p.setPen(Texto);
+            p.setPen(Clara.tinta);
             p.drawText(QRectF(2, 0, W - 4, 44), Qt::AlignLeft | Qt::AlignVCenter, titulo);
             p.setFont(fonte(false, 18));
-            p.setPen(Cinza);
+            p.setPen(Clara.suave);
             p.drawText(QRectF(2, 0, W - 4, 44), Qt::AlignRight | Qt::AlignVCenter,
                        QString("Página %1 de %2").arg(pagina + 1).arg(paginas));
 
             qreal altura = cabecalho;
             for (int i = inicios[pagina]; i < inicios[pagina + 1]; ++i)
                 altura += alturas[i];
-            const QPainterPath cartao = abrirCartao(p, {0, Topo, W, altura}, 16);
-            p.fillRect(QRectF(0, Topo, W, cabecalho), Azul);
+            const QPainterPath cartao = abrirCartao(p, {0, Topo, W, altura}, Clara.painel, 16);
+            p.fillRect(QRectF(0, Topo, W, cabecalho), Clara.azul);
             escreve({0, Topo, nome, cabecalho}, "Razão Social", Qt::white, true);
             for (int c = 0; c < n; ++c)
                 escreve({nome + c * coluna, Topo, coluna, cabecalho}, colunas[c], Qt::white, true);
@@ -274,12 +270,12 @@ QString exportarTabela(const QString &arquivo, Tabela qual, const QVector<Linha>
             for (int i = inicios[pagina]; i < inicios[pagina + 1]; y += alturas[i], ++i) {
                 const qreal h = alturas[i];
                 if (i % 2 == 0)
-                    p.fillRect(QRectF(0, y, W, h), zebra);
-                p.fillRect(QRectF(0, y, W, 1), traco);
-                escreve({Margem, y, nome - 2 * Margem, h}, linhas[i].empresa.nome, Texto, false);
+                    p.fillRect(QRectF(0, y, W, h), Clara.zebra);
+                p.fillRect(QRectF(0, y, W, 1), Clara.divisoria);
+                escreve({Margem, y, nome - 2 * Margem, h}, linhas[i].empresa.nome, Clara.tinta, false);
                 for (int c = 0; c < n; ++c) {
                     const bool ultima = c == n - 1; // Total ou Diferença
-                    const QColor cor = geral && ultima ? (negativas[i] ? Vermelho : Verde) : Texto;
+                    const QColor cor = geral && ultima ? (negativas[i] ? Clara.vermelho : Clara.verde) : Clara.tinta;
                     escreve({nome + c * coluna, y, (coluna + blocos[c]) / 2, h}, celulas[i][c], cor, ultima,
                             Qt::AlignRight);
                 }
@@ -287,9 +283,9 @@ QString exportarTabela(const QString &arquivo, Tabela qual, const QVector<Linha>
             for (int c = 0; c < n; ++c) {
                 const qreal x = nome + c * coluna;
                 p.fillRect(QRectF(x, Topo, 1, cabecalho), Qt::white);
-                p.fillRect(QRectF(x, Topo + cabecalho, 1, y - Topo - cabecalho), traco);
+                p.fillRect(QRectF(x, Topo + cabecalho, 1, y - Topo - cabecalho), Clara.divisoria);
             }
-            fecharCartao(p, cartao);
+            fecharCartao(p, cartao, Clara.borda);
         }
         return true;
     });

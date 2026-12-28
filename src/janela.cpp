@@ -42,12 +42,10 @@
 #include <dwmapi.h>
 #include <uxtheme.h>
 
-namespace {
-const QColor Verde("#15803d"), Vermelho("#c0262d");
-// Cor das linhas alternadas de cada aba, como na planilha.
-const QColor ZebraGrade("#dce6f1"), ZebraGeral("#d9d9d9"), ZebraCadastro("#f2f2f2");
+#include "cores.h"
 
-QColor fundoDaLinha(int linha, const QColor &zebra) { return linha % 2 ? QColor(Qt::white) : zebra; }
+namespace {
+QColor fundoDaLinha(int linha) { return linha % 2 ? cores().painel : cores().zebra; }
 
 // Coloca a pontuação enquanto se digita, sem tirar o cursor do lugar.
 void pontuarAoDigitar(QLineEdit *campo, const char *molde) {
@@ -84,30 +82,27 @@ QFrame *divisor(Qt::Orientation o) {
 // O estilo do Qt não alterna as cores de um cabeçalho, então ele é pintado aqui.
 class NomesDasEmpresas : public QHeaderView {
 public:
-    NomesDasEmpresas(const QColor &zebra, QWidget *pai) : QHeaderView(Qt::Vertical, pai), zebra(zebra) {}
+    explicit NomesDasEmpresas(QWidget *pai) : QHeaderView(Qt::Vertical, pai) {}
 
 protected:
     void paintSection(QPainter *p, const QRect &r, int linha) const override {
-        const QColor traco("#c9d1da");
+        const QColor traco = cores().divisoria;
         p->save();
-        p->fillRect(r, fundoDaLinha(linha, zebra));
+        p->fillRect(r, fundoDaLinha(linha));
         p->fillRect(r.left(), r.bottom(), r.width(), 1, traco);
         p->fillRect(r.right(), r.top(), 1, r.height(), traco);
-        p->setPen(QColor("#18181b"));
+        p->setPen(cores().tinta);
         p->setFont(font());
         // Nome comprido quebra em duas linhas em vez de ser cortado.
         p->drawText(r.adjusted(14, 2, -14, -2), Qt::AlignCenter | Qt::TextWordWrap,
                     model()->headerData(linha, Qt::Vertical).toString());
         p->restore();
     }
-
-private:
-    QColor zebra;
 };
 
 // Os nomes ficam no cabeçalho lateral, que não sai da tela ao rolar os meses.
-void cabecalhoDeNomes(QTableView *t, const QColor &zebra) {
-    t->setVerticalHeader(new NomesDasEmpresas(zebra, t));
+void cabecalhoDeNomes(QTableView *t) {
+    t->setVerticalHeader(new NomesDasEmpresas(t));
     t->verticalHeader()->setDefaultSectionSize(48);
     t->verticalHeader()->setFixedWidth(270);
     t->verticalHeader()->setVisible(true);
@@ -162,13 +157,14 @@ protected:
     void paintEvent(QPaintEvent *) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(), QColor("#fafafa"));
+        p.fillRect(rect(), cores().fundo);
         if (!linha.empresa.id) {
+            p.setPen(cores().suave);
             p.drawText(rect(), Qt::AlignCenter, "Nenhuma empresa para mostrar.");
             return;
         }
         const qreal esquerda = (width() - TamanhoRelatorio.width()) / 2;
-        desenharRelatorio(p, QRectF(QPointF(esquerda, 16), QSizeF(TamanhoRelatorio)), linha, ano);
+        desenharRelatorio(p, QRectF(QPointF(esquerda, 16), QSizeF(TamanhoRelatorio)), linha, ano, cores());
     }
 };
 }
@@ -212,7 +208,7 @@ public:
         if (papel == Qt::TextAlignmentRole)
             return int(Qt::AlignCenter);
         if (papel == Qt::BackgroundRole)
-            return fundoDaLinha(i.row(), ZebraGrade);
+            return fundoDaLinha(i.row());
         if (papel == Qt::FontRole && total) {
             QFont f = grade->font();
             f.setBold(true);
@@ -242,7 +238,7 @@ public:
 Grade::Grade(Banco &b, Tipo t) : banco(b), tipo(t), modelo(new Modelo(this)) {
     setModel(modelo);
     prepararTabela(this);
-    cabecalhoDeNomes(this, ZebraGrade);
+    cabecalhoDeNomes(this);
     setItemDelegate(new ValoresCentralizados(this));
     setEditTriggers(DoubleClicked | EditKeyPressed | AnyKeyPressed);
     // A coluna cresce com o conteúdo: um valor nunca aparece cortado.
@@ -387,7 +383,14 @@ Janela::Janela(Banco &b) : banco(b) {
     setWindowTitle("Entradas x Saídas");
     setWindowIcon(QIcon(":/icone.ico"));
     auto *centro = new QWidget;
+    centro->setObjectName("fundo");
+    centro->setAttribute(Qt::WA_StyledBackground);
     auto *tudo = new QHBoxLayout(centro);
+    // Desenha o ícone agora e de novo quando o modo de cor mudar.
+    const auto pintar = [this](std::function<void()> f) {
+        f();
+        pintores << std::move(f);
+    };
     tudo->setContentsMargins(0, 8, 8, 8);
     tudo->setSpacing(0);
 
@@ -413,8 +416,9 @@ Janela::Janela(Banco &b) : banco(b) {
     seletor->setObjectName("ano");
     auto *passos = new QHBoxLayout(seletor);
     passos->setContentsMargins(3, 3, 3, 3);
-    const auto passo = [this](const char *figura, const QString &nome, int direcao) {
-        auto *botao = new QPushButton(icone(figura), {});
+    const auto passo = [this, pintar](const char *figura, const QString &nome, int direcao) {
+        auto *botao = new QPushButton;
+        pintar([botao, figura] { botao->setIcon(icone(figura, cores().menuIcone)); });
         botao->setProperty("passo", true);
         botao->setIconSize(QSize(16, 16));
         botao->setToolTip(nome);
@@ -436,10 +440,12 @@ Janela::Janela(Banco &b) : banco(b) {
     menu->addSpacing(14);
 
     busca = new QLineEdit;
+    busca->setObjectName("busca");
     busca->setPlaceholderText("Buscar empresa");
     busca->setToolTip("Ctrl+F");
     busca->setClearButtonEnabled(true);
-    busca->addAction(icone("busca", QColor("#71717a")), QLineEdit::LeadingPosition);
+    QAction *lupa = busca->addAction(QIcon(), QLineEdit::LeadingPosition);
+    pintar([lupa] { lupa->setIcon(icone("busca", cores().menuSuave)); });
     auto *atalhoBusca = new QAction(this);
     atalhoBusca->setShortcut(QKeySequence::Find);
     connect(atalhoBusca, &QAction::triggered, this, [this] { busca->setFocus(); });
@@ -451,8 +457,14 @@ Janela::Janela(Banco &b) : banco(b) {
         rotulo->setObjectName("secao");
         menu->addWidget(rotulo);
     };
-    const auto botaoDeMenu = [menu](const QString &texto, const char *figura) {
-        auto *botao = new QPushButton(icone(figura), "  " + texto);
+    const auto botaoDeMenu = [menu, pintar](const QString &texto, const char *figura) {
+        auto *botao = new QPushButton("  " + texto);
+        pintar([botao, figura] {
+            QIcon desenho = icone(figura, cores().menuIcone);
+            // O item da página aberta leva o ícone azul.
+            desenho.addPixmap(icone(figura, cores().menuAtivo).pixmap(96, 96), QIcon::Normal, QIcon::On);
+            botao->setIcon(desenho);
+        });
         botao->setProperty("menu", true);
         botao->setIconSize(QSize(18, 18));
         menu->addWidget(botao);
@@ -542,19 +554,24 @@ Janela::Janela(Banco &b) : banco(b) {
     exportarTodos->setProperty("principal", true);
     exportarNegativos = new QPushButton;
     // Os dois botões de várias empresas abrem a mesma escolha: um PDF só ou um arquivo por empresa.
-    const auto comMenu = [this](QPushButton *botao, const QColor &corDaSeta, const QString &nome,
-                                std::function<QVector<Linha>()> quais) {
+    const auto comMenu = [this, pintar](QPushButton *botao, bool principal, const QString &nome,
+                                        std::function<QVector<Linha>()> quais) {
         auto *menu = new QMenu(this);
         menu->setWindowFlag(Qt::FramelessWindowHint);
         menu->setWindowFlag(Qt::NoDropShadowWindowHint);
         menu->setAttribute(Qt::WA_TranslucentBackground); // sem isto, os cantos arredondados ficam pretos
-        menu->addAction(icone("documento"), "Um PDF único, com todas", this,
-                        [this, nome, quais] { exportar(quais(), QString("%1-%2").arg(nome).arg(ano())); });
-        menu->addAction(icone("pasta"), "Um arquivo por empresa, para enviar", this, [this, nome, quais] {
+        QAction *unico = menu->addAction("Um PDF único, com todas", this, [this, nome, quais] {
+            exportar(quais(), QString("%1-%2").arg(nome).arg(ano()));
+        });
+        QAction *separados = menu->addAction("Um arquivo por empresa, para enviar", this, [this, nome, quais] {
             exportarPorEmpresa(quais(), QString("%1 %2").arg(nome).arg(ano()));
         });
         botao->setMenu(menu);
-        botao->setIcon(icone("abaixo", corDaSeta));
+        pintar([botao, principal, unico, separados] {
+            botao->setIcon(icone("abaixo", principal ? cores().principalTexto : cores().suave));
+            unico->setIcon(icone("documento"));
+            separados->setIcon(icone("pasta"));
+        });
         botao->setIconSize(QSize(20, 20));
         botao->setLayoutDirection(Qt::RightToLeft); // seta à direita do texto
         menu->setLayoutDirection(Qt::LeftToRight);
@@ -563,8 +580,8 @@ Janela::Janela(Banco &b) : banco(b) {
     pagina("Relatório para Impressão", {exportarEsta, exportarNegativos, exportarTodos}, impressao);
 
     connect(lista, &QListWidget::currentRowChanged, this, [this] { mostrarPrevia(); });
-    comMenu(exportarTodos, Qt::white, "Relatorios", [this] { return todas; });
-    comMenu(exportarNegativos, QColor("#52525b"), "Negativos", [this] {
+    comMenu(exportarTodos, true, "Relatorios", [this] { return todas; });
+    comMenu(exportarNegativos, false, "Negativos", [this] {
         QVector<Linha> negativas;
         for (const Linha &l : todas)
             if (l.negativa())
@@ -599,7 +616,7 @@ Janela::Janela(Banco &b) : banco(b) {
     modeloGeral = new QStandardItemModel(this);
     geral->setModel(modeloGeral);
     prepararTabela(geral);
-    cabecalhoDeNomes(geral, ZebraGeral);
+    cabecalhoDeNomes(geral);
     geral->setEditTriggers(QAbstractItemView::NoEditTriggers);
     geral->setItemDelegate(new ValoresCentralizados(geral));
     pagina("Relatório Geral", {botaoDaTabela(Tabela::Geral, "Relatorio Geral")}, geral);
@@ -662,7 +679,8 @@ Janela::Janela(Banco &b) : banco(b) {
 }
 
 // A barra do Windows fica só com os botões (o ícone e o nome estão no menu lateral e seguem na
-// barra de tarefas). No Windows 11, ela e o menu usam o Mica, o mesmo material das Configurações.
+// barra de tarefas). No Windows 11, ela e o menu usam o Mica, o mesmo material das Configurações,
+// claro ou escuro conforme o modo, puxando de leve a cor do papel de parede.
 void vestirJanela(QMainWindow &janela) {
     // O Mica existe a partir do Windows 11 22H2; antes disso, tudo fica opaco.
     const bool vidro = QOperatingSystemVersion::current().microVersion() >= 22621;
@@ -671,16 +689,17 @@ void vestirJanela(QMainWindow &janela) {
     const HWND h = reinterpret_cast<HWND>(janela.winId());
     WTA_OPTIONS opcoes{WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON, WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON};
     SetWindowThemeAttribute(h, WTA_NONCLIENT, &opcoes, sizeof opcoes);
-    // O tema é claro mesmo com o Windows no escuro. No Windows 10 estas chamadas são ignoradas.
-    const BOOL escuro = FALSE;
+    // O vidro acompanha o modo do programa, para o texto do menu continuar legível sobre ele.
+    const BOOL escuro = cores().escura;
     DwmSetWindowAttribute(h, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &escuro, sizeof escuro);
     if (vidro) {
+        janela.centralWidget()->setProperty("vidro", true); // tira o fundo sólido
         const int mica = 2; // DWMSBT_MAINWINDOW
         DwmSetWindowAttribute(h, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &mica, sizeof mica);
         const MARGINS tudo{-1, -1, -1, -1};
         DwmExtendFrameIntoClientArea(h, &tudo);
     } else {
-        const COLORREF cor = RGB(0xf4, 0xf4, 0xf5);
+        const COLORREF cor = RGB(cores().janela.red(), cores().janela.green(), cores().janela.blue());
         DwmSetWindowAttribute(h, 35 /* DWMWA_CAPTION_COLOR */, &cor, sizeof cor);
     }
 }
@@ -700,6 +719,13 @@ void Janela::mudarAno(int novo) {
     anoSeguinte->setEnabled(anoAtual < ultimo);
     banco.definirConfig("ano", QString::number(anoAtual));
     recarregar();
+}
+
+void Janela::aplicarTema() {
+    for (const auto &pintor : pintores)
+        pintor();
+    recarregar();
+    previa->update();
 }
 
 void Janela::recarregar() {
@@ -747,9 +773,9 @@ void Janela::recarregar() {
         QFont negrito = geral->font();
         negrito.setBold(true);
         celulas[3]->setFont(negrito);
-        celulas[3]->setForeground(d < 0 ? Vermelho : Verde);
+        celulas[3]->setForeground(d < 0 ? cores().vermelho : cores().verde);
         for (QStandardItem *item : celulas)
-            item->setBackground(fundoDaLinha(modeloGeral->rowCount(), ZebraGeral));
+            item->setBackground(fundoDaLinha(modeloGeral->rowCount()));
         modeloGeral->appendRow(celulas);
         auto *nome = new QStandardItem(l.empresa.nome);
         nome->setToolTip(l.empresa.nome);
@@ -767,9 +793,9 @@ void Janela::recarregar() {
         for (int c = 0; c < 3; ++c) {
             auto *item = new QTableWidgetItem(textos[c]);
             item->setTextAlignment(Qt::AlignCenter);
-            item->setBackground(fundoDaLinha(r, ZebraCadastro));
+            item->setBackground(fundoDaLinha(r));
             if (!e.ativa)
-                item->setForeground(QColor("#6e6e6e"));
+                item->setForeground(cores().suave);
             cadastro->setItem(r, c, item);
         }
         cadastro->item(r, 0)->setData(Qt::UserRole, e.id);

@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QStyleHints>
 #include <QTranslator>
 
 namespace {
@@ -43,7 +44,8 @@ int main(int argc, char **argv) {
             break;
         }
     }
-    aplicarEstilo(app);
+    const auto modoEscuro = [&app] { return app.styleHints()->colorScheme() == Qt::ColorScheme::Dark; };
+    aplicarEstilo(app, modoEscuro());
 
     QString pasta = qEnvironmentVariable("ENTRADAS_SAIDAS_DADOS");
     if (pasta.isEmpty())
@@ -86,6 +88,15 @@ int main(int argc, char **argv) {
     Janela janela(banco);
     vestirJanela(janela);
     janela.showMaximized();
+    // Trocar o Windows entre claro e escuro troca o programa na hora. Na fila, para vir depois do Qt.
+    QObject::connect(
+        app.styleHints(), &QStyleHints::colorSchemeChanged, &janela,
+        [&] {
+            aplicarEstilo(app, modoEscuro());
+            vestirJanela(janela);
+            janela.aplicarTema();
+        },
+        Qt::QueuedConnection);
     bool reiniciar = false;
     verificarAtualizacao(&janela, banco, pasta, [&] {
         reiniciar = true;

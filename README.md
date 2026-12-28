@@ -25,6 +25,7 @@ The companies and values in these pictures are made up.
 - Registers companies with name, state registration and CNPJ. You type only the digits and the punctuation is added for you; CNPJ check digits are verified.
 - Removing a company keeps its history, and it can be brought back.
 - Imports a list of companies from CSV.
+- Follows the Windows light or dark mode, and switches while open.
 - Updates itself when a new version is released, after asking.
 
 The state registration is formatted as `##.######-#`, the format used in Ceará.

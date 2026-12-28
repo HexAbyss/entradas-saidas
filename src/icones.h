@@ -6,8 +6,10 @@
 #include <QPixmap>
 #include <cstring>
 
+#include "cores.h"
+
 // Ícones de linha desenhados numa grade de 24 x 24, sem arquivos nem módulo extra.
-inline QIcon icone(const char *nome, const QColor &cor = QColor("#52525b")) {
+inline QIcon icone(const char *nome, const QColor &cor = cores().suave) {
     QPixmap px(96, 96);
     px.fill(Qt::transparent);
     QPainter p(&px);
@@ -82,7 +84,7 @@ inline QIcon icone(const char *nome, const QColor &cor = QColor("#52525b")) {
         linha(9, 12, 15, 12);
     } else if (e("negativa")) {
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#c0262d"));
+        p.setBrush(cores().vermelhoFundo);
         p.drawEllipse(QRectF(4, 4, 16, 16));
         p.setPen(QPen(Qt::white, 2.4, Qt::SolidLine, Qt::RoundCap));
         linha(8.5, 12, 15.5, 12);
