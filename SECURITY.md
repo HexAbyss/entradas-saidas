@@ -12,6 +12,7 @@ A maintainer will answer as soon as they can. This is a small project, so there 
 
 - The code in this repository and the build script.
 - How the program reads CSV files, stores its database and writes PDF files.
+- The updates: what is downloaded, how its signature is checked and how files are replaced ([docs/UPDATING.md](docs/UPDATING.md)).
 
 ## Keeping your data safe
 

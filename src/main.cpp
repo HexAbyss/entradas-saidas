@@ -1,3 +1,4 @@
+#include "atualizacao.h"
 #include "dados.h"
 #include "estilo.h"
 #include "janela.h"
@@ -7,6 +8,7 @@
 #include <QLibraryInfo>
 #include <QLockFile>
 #include <QMessageBox>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QTranslator>
 
@@ -80,7 +82,18 @@ int main(int argc, char **argv) {
     }
     copiaDoDia(banco, pasta);
 
+    apagarRestos(app.applicationDirPath());
     Janela janela(banco);
     janela.showMaximized();
-    return app.exec();
+    bool reiniciar = false;
+    verificarAtualizacao(&janela, banco, pasta, [&] {
+        reiniciar = true;
+        app.quit();
+    });
+    const int fim = app.exec();
+    if (reiniciar) {
+        trava.unlock(); // a versão nova precisa da trava
+        QProcess::startDetached(app.applicationFilePath(), {}, app.applicationDirPath());
+    }
+    return fim;
 }

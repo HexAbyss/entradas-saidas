@@ -1,20 +1,28 @@
 // Uso: testes <pasta de saída>. Grava as capturas das abas e um PDF de amostra.
+#include "atualizacao.h"
 #include "dados.h"
 #include "estilo.h"
 #include "janela.h"
 #include "relatorio.h"
 
 #include <QComboBox>
+#include <QCryptographicHash>
 #include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QProcess>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QTimer>
 #include <cstdio>
+
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <bcrypt.h>
 
 static int falhas = 0;
 #define CONFERE(x)                                                       \
@@ -24,6 +32,83 @@ static int falhas = 0;
             ++falhas;                                                    \
         }                                                                \
     } while (false)
+
+static void escrever(const QString &caminho, const QByteArray &conteudo) {
+    QDir().mkpath(QFileInfo(caminho).path());
+    QFile f(caminho);
+    CONFERE(f.open(QIODevice::WriteOnly) && f.write(conteudo) == conteudo.size());
+}
+
+static QByteArray ler(const QString &caminho) {
+    QFile f(caminho);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+// Atualização: só entra o que foi assinado com a chave certa, e a troca de arquivos é tudo ou nada.
+static void testarAtualizacao(const QString &saida) {
+    BCRYPT_ALG_HANDLE algoritmo = nullptr;
+    BCRYPT_KEY_HANDLE chave = nullptr;
+    CONFERE(BCryptOpenAlgorithmProvider(&algoritmo, BCRYPT_ECDSA_P256_ALGORITHM, nullptr, 0) == 0);
+    CONFERE(BCryptGenerateKeyPair(algoritmo, &chave, 256, 0) == 0 && BCryptFinalizeKeyPair(chave, 0) == 0);
+    QByteArray blob(sizeof(BCRYPT_ECCKEY_BLOB) + 64, 0);
+    ULONG n = 0;
+    CONFERE(BCryptExportKey(chave, nullptr, BCRYPT_ECCPUBLIC_BLOB, reinterpret_cast<PUCHAR>(blob.data()),
+                            ULONG(blob.size()), &n, 0) == 0);
+    const QByteArray publica = blob.mid(sizeof(BCRYPT_ECCKEY_BLOB));
+    const auto assinar = [&](const QByteArray &dados) {
+        QByteArray resumo = QCryptographicHash::hash(dados, QCryptographicHash::Sha256), assinatura(64, 0);
+        CONFERE(BCryptSignHash(chave, nullptr, reinterpret_cast<PUCHAR>(resumo.data()), ULONG(resumo.size()),
+                               reinterpret_cast<PUCHAR>(assinatura.data()), 64, &n, 0) == 0);
+        return assinatura;
+    };
+
+    const QByteArray manifesto = "{\"programa\":\"EntradasSaidas\",\"versao\":\"1.2.0\",\"notas\":\"Novidades\","
+                                 "\"sha256\":\"" + QByteArray(64, 'a') + "\",\"tamanho\":10}";
+    const QByteArray assinatura = assinar(manifesto);
+    const auto nova = lerManifesto(manifesto, assinatura, publica, "1.1.9");
+    CONFERE(nova && nova->versao == "1.2.0" && nova->notas == "Novidades" && nova->tamanho == 10);
+    CONFERE(!lerManifesto(manifesto, assinatura, publica, "1.2.0"));  // já está nela
+    CONFERE(!lerManifesto(manifesto, assinatura, publica, "1.10.0")); // nunca volta atrás
+    CONFERE(!lerManifesto(QByteArray(manifesto).replace("1.2.0", "1.3.0"), assinatura, publica, "1.0.0"));
+    CONFERE(!lerManifesto(manifesto, assinatura, QByteArray(64, 'k'), "1.0.0"));
+    const QByteArray outro = QByteArray(manifesto).replace("EntradasSaidas", "OutroPrograma");
+    CONFERE(!lerManifesto(outro, assinar(outro), publica, "1.0.0"));
+    BCryptDestroyKey(chave);
+    BCryptCloseAlgorithmProvider(algoritmo, 0);
+
+    const QString programa = saida + "/programa", origem = saida + "/pacote";
+    QDir(programa).removeRecursively();
+    QDir(origem).removeRecursively();
+    escrever(programa + "/EntradasSaidas.exe", "velho");
+    escrever(programa + "/plugins/a.dll", "velho");
+    escrever(programa + "/empresas.csv", "meus dados");
+    escrever(origem + "/EntradasSaidas.exe", "novo");
+    escrever(origem + "/plugins/a.dll", "novo");
+    escrever(origem + "/plugins/b.dll", "novo");
+    CONFERE(QProcess::execute(qEnvironmentVariable("SystemRoot") + "/System32/tar.exe",
+                              {"-a", "-c", "-f", saida + "/pacote.zip", "-C", origem, "."}) == 0);
+    const QByteArray zip = ler(saida + "/pacote.zip");
+
+    CONFERE(!instalarPacote("isto não é um zip", programa).isEmpty());
+    CONFERE(ler(programa + "/EntradasSaidas.exe") == "velho");
+
+    // Um arquivo preso no meio da troca desfaz o que já tinha sido trocado.
+    const std::wstring preso = QDir::toNativeSeparators(programa + "/plugins/a.dll").toStdWString();
+    HANDLE trava = CreateFileW(preso.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    CONFERE(trava != INVALID_HANDLE_VALUE);
+    CONFERE(!instalarPacote(zip, programa).isEmpty());
+    CloseHandle(trava);
+    CONFERE(ler(programa + "/EntradasSaidas.exe") == "velho" && ler(programa + "/plugins/a.dll") == "velho");
+    CONFERE(!QFile::exists(programa + "/plugins/b.dll"));
+
+    CONFERE(instalarPacote(zip, programa).isEmpty());
+    CONFERE(ler(programa + "/EntradasSaidas.exe") == "novo" && ler(programa + "/plugins/a.dll") == "novo");
+    CONFERE(ler(programa + "/plugins/b.dll") == "novo" && ler(programa + "/empresas.csv") == "meus dados");
+    CONFERE(QFile::exists(programa + "/plugins/a.dll.old"));
+    apagarRestos(programa);
+    CONFERE(!QFile::exists(programa + "/plugins/a.dll.old") && !QFile::exists(programa + "/EntradasSaidas.exe.old"));
+    CONFERE(!QFile::exists(programa + "/atualizacao-antigos.txt") && !QDir(programa + "/atualizacao-temp").exists());
+}
 
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
@@ -58,6 +143,8 @@ int main(int argc, char **argv) {
     CONFERE(formatar("11.444.777.0001/61", MoldeCnpj) == "11.444.777/0001-61");
     CONFERE(formatar("ISENTO", MoldeInscricao) == "ISENTO");
     CONFERE(formatar("123", MoldeInscricao) == "123");
+
+    testarAtualizacao(saida);
 
     const QString arquivo = saida + "/teste.db";
     QFile::remove(arquivo);

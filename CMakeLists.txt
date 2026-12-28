@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(EntradasSaidas VERSION 0.2.0 LANGUAGES CXX RC)
+project(EntradasSaidas VERSION 1.0.0 LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,9 +9,10 @@ if(MSVC)
     add_compile_options(/utf-8 /W4)
 endif()
 
-add_library(nucleo STATIC src/dados.cpp src/relatorio.cpp src/janela.cpp)
+add_library(nucleo STATIC src/dados.cpp src/relatorio.cpp src/janela.cpp src/atualizacao.cpp)
 target_include_directories(nucleo PUBLIC src)
-target_link_libraries(nucleo PUBLIC Qt6::Widgets Qt6::Sql)
+target_link_libraries(nucleo PUBLIC Qt6::Widgets Qt6::Sql PRIVATE winhttp bcrypt)
+target_compile_definitions(nucleo PUBLIC APP_VERSION="${PROJECT_VERSION}")
 
 # Sem isto, trocar o ícone não recompila o recurso do .exe.
 set_source_files_properties(src/app.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/icone.ico)
