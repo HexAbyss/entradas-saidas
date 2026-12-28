@@ -43,6 +43,7 @@ inline void aplicarEstilo(QApplication &app) {
         QPushButton[menu="true"]:checked { background: #e4e4e7; color: #18181b; font-weight: 600; }
         QPushButton[menu="true"]:focus { border-color: #2563eb; }
 
+        QLabel#marca { font-size: 13pt; font-weight: 700; }
         QLabel#canto { color: #27272a; font-weight: bold; }
         QLabel#secao { color: #63636b; font-size: 9pt; padding: 20px 0 6px 11px; }
         QLabel#titulo { font-size: 14pt; font-weight: bold; }
@@ -70,7 +71,7 @@ inline void aplicarEstilo(QApplication &app) {
             border-right: 1px solid #e4e4e7; border-bottom: 1px solid #efeff1; }
         QTableCornerButton::section { background: #fafafa; border: none; border-bottom: 1px solid #e4e4e7; }
 
-        QListWidget { border: none; outline: none; }
+        QListWidget { border: none; outline: none; padding-top: 14px; }
         QListWidget::item { padding: 13px 10px; border-radius: 12px; color: #18181b; }
         QListWidget::item:hover { background: #f7f7f8; }
         QListWidget::item:selected { background: #ececee; color: #18181b; }

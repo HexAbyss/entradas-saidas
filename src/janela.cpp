@@ -21,6 +21,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QOperatingSystemVersion>
 #include <QPainter>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -34,6 +35,12 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
+
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <dwmapi.h>
+#include <uxtheme.h>
 
 namespace {
 const QColor Verde("#15803d"), Vermelho("#c0262d");
@@ -389,6 +396,16 @@ Janela::Janela(Banco &b) : banco(b) {
     auto *menu = new QVBoxLayout(barra);
     menu->setContentsMargins(12, 6, 12, 4);
     menu->setSpacing(6);
+    auto *marca = new QHBoxLayout;
+    marca->setContentsMargins(11, 4, 0, 0);
+    marca->setSpacing(10);
+    auto *figura = new QLabel;
+    figura->setPixmap(QIcon(":/icone.ico").pixmap(28, 28));
+    auto *nomeDoPrograma = new QLabel("Entradas x Saídas");
+    nomeDoPrograma->setObjectName("marca");
+    marca->addWidget(figura);
+    marca->addWidget(nomeDoPrograma, 1);
+    menu->addLayout(marca);
     auto *tituloAno = new QLabel("Ano de referência");
     tituloAno->setObjectName("secao");
     menu->addWidget(tituloAno);
@@ -642,6 +659,30 @@ Janela::Janela(Banco &b) : banco(b) {
     lista->setFocus(); // sem isso, a seta do ano abre com o contorno de foco
     connect(busca, &QLineEdit::textChanged, this, [this] { recarregar(); });
     connect(abas, &QStackedWidget::currentChanged, this, [this] { recarregar(); });
+}
+
+// A barra do Windows fica só com os botões (o ícone e o nome estão no menu lateral e seguem na
+// barra de tarefas). No Windows 11, ela e o menu usam o Mica, o mesmo material das Configurações.
+void vestirJanela(QMainWindow &janela) {
+    // O Mica existe a partir do Windows 11 22H2; antes disso, tudo fica opaco.
+    const bool vidro = QOperatingSystemVersion::current().microVersion() >= 22621;
+    if (vidro)
+        janela.setAttribute(Qt::WA_TranslucentBackground); // antes de a janela nativa existir
+    const HWND h = reinterpret_cast<HWND>(janela.winId());
+    WTA_OPTIONS opcoes{WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON, WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON};
+    SetWindowThemeAttribute(h, WTA_NONCLIENT, &opcoes, sizeof opcoes);
+    // O tema é claro mesmo com o Windows no escuro. No Windows 10 estas chamadas são ignoradas.
+    const BOOL escuro = FALSE;
+    DwmSetWindowAttribute(h, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &escuro, sizeof escuro);
+    if (vidro) {
+        const int mica = 2; // DWMSBT_MAINWINDOW
+        DwmSetWindowAttribute(h, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &mica, sizeof mica);
+        const MARGINS tudo{-1, -1, -1, -1};
+        DwmExtendFrameIntoClientArea(h, &tudo);
+    } else {
+        const COLORREF cor = RGB(0xf4, 0xf4, 0xf5);
+        DwmSetWindowAttribute(h, 35 /* DWMWA_CAPTION_COLOR */, &cor, sizeof cor);
+    }
 }
 
 int Janela::ano() const { return anoAtual; }

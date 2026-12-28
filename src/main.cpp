@@ -84,6 +84,7 @@ int main(int argc, char **argv) {
 
     apagarRestos(app.applicationDirPath());
     Janela janela(banco);
+    vestirJanela(janela);
     janela.showMaximized();
     bool reiniciar = false;
     verificarAtualizacao(&janela, banco, pasta, [&] {
